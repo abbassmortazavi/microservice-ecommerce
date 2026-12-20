@@ -1,0 +1,3 @@
+DROP TABLE IF EXSITS order_items;
+DROP TABLE IF EXSITS orders;
+DROP TABLE IF EXSITS products;
