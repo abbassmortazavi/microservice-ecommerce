@@ -3,6 +3,7 @@ package db
 import (
 	"fmt"
 
+	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/jmoiron/sqlx"
 )
 
@@ -12,7 +13,7 @@ type Database struct {
 
 func NewDatabase(dsn string) (*Database, error) {
 	//postgres://postgres:postgres@localhost:5432/ecommerce?sslmode=disable
-	db, err := sqlx.Open("postgres", "postgres://postgres:postgres@localhost:5432/ecommerce?sslmode=disable")
+	db, err := sqlx.Open("pgx", dsn)
 	if err != nil {
 		return nil, fmt.Errorf("failed to open database: %w", err)
 	}

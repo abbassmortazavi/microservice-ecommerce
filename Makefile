@@ -16,7 +16,7 @@ stop:
 restart: stop run
 
 build:
-	go build -o $(BIN) .
+	go build -o $(BIN) ./cmd/
 	@echo "✓ built $(BIN)"
 
 run: build
