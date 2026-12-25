@@ -2,6 +2,7 @@ package main
 
 import (
 	"ecommerce/db"
+	"ecommerce/repository"
 	"fmt"
 	"log"
 	"net/http"
@@ -20,6 +21,9 @@ func main() {
 	}
 	defer conn.Close()
 	log.Println("Connected to database")
+	database := conn.GetDB()
+	repository.NewOrderStore(database)
+	repository.NewOrderItemStore(database)
 	srv := server{
 		address: ":8080",
 	}

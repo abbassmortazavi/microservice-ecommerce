@@ -9,17 +9,17 @@ import (
 )
 
 type Product struct {
-	ID           int64      `json:"id" db:"id"`
-	Name         string     `json:"name" db:"name"`
-	Description  string     `json:"description" db:"description"`
-	Image        string     `json:"image" db:"image"`
-	Category     string     `json:"category" db:"category"`
-	Rating       int64      `json:"rating" db:"rating"`
-	NumReviews   int64      `json:"num_reviews" db:"num_reviews"`
-	Price        int64      `json:"price" db:"price"`
-	CountInStock int64      `json:"count_in_stock" db:"count_in_stock"`
-	CreatedAt    time.Time  `json:"created_at" db:"created_at"`
-	UpdatedAt    *time.Time `json:"updated_at" db:"updated_at"`
+	ID           int64      `db:"id"`
+	Name         string     `db:"name"`
+	Description  string     `db:"description"`
+	Image        string     `db:"image"`
+	Category     string     `db:"category"`
+	Rating       int64      `db:"rating"`
+	NumReviews   int64      `db:"num_reviews"`
+	Price        int64      `db:"price"`
+	CountInStock int64      `db:"count_in_stock"`
+	CreatedAt    time.Time  `db:"created_at"`
+	UpdatedAt    *time.Time `db:"updated_at"`
 }
 type ProductStore struct {
 	db *sqlx.DB
@@ -61,15 +61,22 @@ func (p *ProductStore) ListAll(ctx context.Context) ([]*Product, error) {
 	return products, nil
 }
 func (p *ProductStore) Update(ctx context.Context, product *Product) (*Product, error) {
-	_, err := p.db.NamedExecContext(ctx, "UPDATE products set name=:name, image=:image,category=:cartegory,description=:desription, rating=:rating, num_reviews=:num_reviews, price,count_in_stock=:num_reviews where id=:id", product)
-	if err != nil {
+	query := `UPDATE products
+              SET name = :name, image = :image, category = :category,
+                  description = :description, rating = :rating,
+                  num_reviews = :num_reviews, price = :price,
+                  count_in_stock = :count_in_stock, updated_at = now()
+              WHERE id = :id`
+
+	if _, err := p.db.NamedExecContext(ctx, query, product); err != nil {
 		return nil, fmt.Errorf("failed to update product: %w", err)
 	}
-	product, err = p.GetByID(ctx, product.ID)
+
+	updated, err := p.GetByID(ctx, product.ID)
 	if err != nil {
 		return nil, fmt.Errorf("failed to retrieve product: %w", err)
 	}
-	return product, nil
+	return updated, nil
 }
 func (p *ProductStore) Delete(ctx context.Context, id int64) error {
 	_, err := p.db.NamedExecContext(ctx, "DELETE FROM products WHERE id=$1", id)

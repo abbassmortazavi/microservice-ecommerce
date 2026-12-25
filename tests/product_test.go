@@ -193,5 +193,87 @@ func TestCreateProduct(t *testing.T) {
 		})
 	}
 }
+func TestProductStore_Update(t *testing.T) {
+	const (
+		updateQuery = `UPDATE products SET`
+		selectQuery = `SELECT .* FROM products WHERE id = \$1`
+	)
+
+	tcs := []struct {
+		name  string
+		setup func(mock sqlmock.Sqlmock, p *models.Product)
+		check func(t *testing.T, got *models.Product, err error)
+	}{
+		{
+			name: "success",
+			setup: func(mock sqlmock.Sqlmock, p *models.Product) {
+				mock.ExpectExec(updateQuery).
+					WithArgs(p.Name, p.Image, p.Category, p.Description,
+						p.Rating, p.NumReviews, p.Price, p.CountInStock, p.ID).
+					WillReturnResult(sqlmock.NewResult(0, 1))
+
+				rows := sqlmock.NewRows(productColumns).AddRow(
+					p.ID, p.Name, p.Image, p.Category, p.Description,
+					p.Rating, p.NumReviews, p.Price, p.CountInStock,
+					time.Now(), time.Now(),
+				)
+				mock.ExpectQuery(selectQuery).WithArgs(p.ID).WillReturnRows(rows)
+			},
+			check: func(t *testing.T, got *models.Product, err error) {
+				require.NoError(t, err)
+				require.Equal(t, "Updated Product", got.Name)
+				require.Equal(t, 50, got.CountInStock)
+			},
+		},
+		{
+			name: "update fails",
+			setup: func(mock sqlmock.Sqlmock, p *models.Product) {
+				mock.ExpectExec(updateQuery).
+					WillReturnError(errors.New("update failed"))
+			},
+			check: func(t *testing.T, got *models.Product, err error) {
+				require.ErrorContains(t, err, "update failed")
+				require.Nil(t, got)
+			},
+		},
+		{
+			name: "product not found",
+			setup: func(mock sqlmock.Sqlmock, p *models.Product) {
+				mock.ExpectExec(updateQuery).
+					WillReturnResult(sqlmock.NewResult(0, 0))
+				mock.ExpectQuery(selectQuery).WithArgs(p.ID).
+					WillReturnRows(sqlmock.NewRows(productColumns))
+			},
+			check: func(t *testing.T, got *models.Product, err error) {
+				require.ErrorIs(t, err, sql.ErrNoRows)
+				require.Nil(t, got)
+			},
+		},
+	}
+
+	for _, tc := range tcs {
+		t.Run(tc.name, func(t *testing.T) {
+			store, mock := GetTestDB(t)
+
+			product := &models.Product{
+				ID:           1,
+				Name:         "Updated Product",
+				Image:        "http://example.com/image.jpg",
+				Category:     "Test Category",
+				Description:  "Updated Description",
+				Rating:       45,
+				NumReviews:   20,
+				Price:        15.00,
+				CountInStock: 50,
+			}
+
+			tc.setup(mock, product)
+			got, err := store.Update(context.Background(), product)
+			tc.check(t, got, err)
+
+			require.NoError(t, mock.ExpectationsWereMet())
+		})
+	}
+}
 
 //17:23==>2

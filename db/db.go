@@ -1,11 +1,14 @@
 package db
 
 import (
+	"context"
 	"fmt"
 
 	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/jmoiron/sqlx"
 )
+
+var DB sqlx.DB
 
 type Database struct {
 	db *sqlx.DB
@@ -27,4 +30,21 @@ func (d *Database) Close() error {
 }
 func (d *Database) GetDB() *sqlx.DB {
 	return d.db
+}
+func ExecTx(ctx context.Context, fn func(*sqlx.Tx) error) error {
+
+	tx, err := DB.BeginTxx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("could not start transaction: %w", err)
+	}
+	if err := fn(tx); err != nil {
+		if err := tx.Rollback(); err != nil {
+			return fmt.Errorf("could not rollback transaction: %w", err)
+		}
+		return fmt.Errorf("could not execute transaction: %w", err)
+	}
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("could not commit transaction: %w", err)
+	}
+	return nil
 }
