@@ -8,8 +8,6 @@ import (
 	"github.com/jmoiron/sqlx"
 )
 
-var DB sqlx.DB
-
 type Database struct {
 	db *sqlx.DB
 }
@@ -31,9 +29,8 @@ func (d *Database) Close() error {
 func (d *Database) GetDB() *sqlx.DB {
 	return d.db
 }
-func ExecTx(ctx context.Context, fn func(*sqlx.Tx) error) error {
-
-	tx, err := DB.BeginTxx(ctx, nil)
+func (d *Database) ExecTx(ctx context.Context, fn func(*sqlx.Tx) error) error {
+	tx, err := d.db.BeginTxx(ctx, nil)
 	if err != nil {
 		return fmt.Errorf("could not start transaction: %w", err)
 	}
